@@ -1,10 +1,12 @@
 package product_service.controller;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import product_service.entity.Product;
 import product_service.repository.ProductRepository;
+import product_service.service.ProductService;
 
 import java.util.List;
 
@@ -13,16 +15,24 @@ import java.util.List;
 public class ProductController {
 
     private final ProductRepository repository;
+    private final ProductService productService;
 
-    public ProductController(ProductRepository repository) {
+    public ProductController(
+            ProductRepository repository,
+            ProductService productService) {
+
         this.repository = repository;
+        this.productService = productService;
     }
 
+    // 1. View all products
     @GetMapping
-    public List<Product> getAllProducts() {
-        return repository.findAll();
+    public ResponseEntity<List<Product>> getAllProducts() {
+
+        return ResponseEntity.ok(repository.findAll());
     }
 
+    // 2. View product by ID
     @GetMapping("/{id}")
     public ResponseEntity<Product> getProduct(
             @PathVariable Long id) {
@@ -32,13 +42,20 @@ public class ProductController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    // 3. Add product with duplicate detection
     @PostMapping
-    public Product addProduct(
+    public ResponseEntity<Product> addProduct(
             @RequestBody Product product) {
 
-        return repository.save(product);
+        Product savedProduct =
+                productService.addProduct(product);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(savedProduct);
     }
 
+    // 4. Update product
     @PutMapping("/{id}")
     public ResponseEntity<Product> updateProduct(
             @PathVariable Long id,
@@ -61,6 +78,7 @@ public class ProductController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    // 5. Delete product
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteProduct(
             @PathVariable Long id) {
